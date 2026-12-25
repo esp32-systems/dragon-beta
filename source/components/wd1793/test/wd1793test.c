@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      wd1793test.c
-//      Purpose :   Tests the disk controller, as a WD1770, in both densities.
+//      Purpose :   Tests the disk controller, as a WD1770, in both densities, and with a disk that has both.
 //      Date :      25th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -39,9 +39,9 @@ static void _Format(bool isSingle) {
     for (int t = 0;t < TRACKS;t++) {
         uint8_t *p = data + t * size + 16,*from;
         for (int s = 0;s < 5;s++) {
-            p = _Fill(p,0,6);from = p;p = _Fill(p,0xA1,3);*p++ = 0xFE;*p++ = t;*p++ = 0;*p++ = s;*p++ = 1;p = _End(from,p);
+            p = _Fill(p,0,6);from = p;if (!isSingle) p = _Fill(p,0xA1,3);*p++ = 0xFE;*p++ = t;*p++ = 0;*p++ = s;*p++ = 1;p = _End(from,p);
             p += isSingle ? 11 : 22;
-            p = _Fill(p,0,isSingle ? 6 : 12);from = p;p = _Fill(p,0xA1,3);*p++ = 0xFB;
+            p = _Fill(p,0,isSingle ? 6 : 12);from = p;if (!isSingle) p = _Fill(p,0xA1,3);*p++ = 0xFB;
             for (int i = 0;i < 256;i++) *p++ = i ^ (t * 16 + s);
             p = _End(from,p);p += 10;
         }
@@ -100,8 +100,40 @@ static void _Both(bool isSingle) {
     _Check("In the other density nothing is found",n == 0 && (FDCRead(&f,0,now) & 0x10));
 }
 
+/**
+ * @brief      Write a whole track, as a program formats it : it has two sectors.
+ */
+static void _WriteTrack(bool isSingle) {
+    static uint8_t t[8192],b[8192];
+    uint8_t *p = _Fill(t,isSingle ? 0xFF : 0x4E,20);
+    const uint8_t gap = isSingle ? 0xFF : 0x4E;
+    for (int s = 0;s < 2;s++) {
+        p = _Fill(p,0,isSingle ? 6 : 12);if (!isSingle) p = _Fill(p,0xF5,3);
+        *p++ = 0xFE;*p++ = 1;*p++ = 0;*p++ = s;*p++ = 1;*p++ = 0xF7;
+        p = _Fill(p,gap,isSingle ? 11 : 22);p = _Fill(p,0,isSingle ? 6 : 12);if (!isSingle) p = _Fill(p,0xF5,3);
+        *p++ = 0xFB;p = _Fill(p,0x40 + s,256);*p++ = 0xF7;p = _Fill(p,gap,20);
+    }
+    _Fill(p,gap,t + sizeof(t) - p);
+    _Seek(1);
+    f.isSingle = isSingle;
+    int64_t us;
+    _Do(0xF0,t,true,&us);
+    _Check(isSingle ? "A track is written in single density" : "and in double",us < 450000 && f.disk[0].singles[0][1] == isSingle);
+    bool ok = true;
+    for (int s = 0;s < 2;s++) {
+        FDCWrite(&f,2,s,now);
+        ok = ok && _Do(0x80,b,false,NULL) == 256 && b[0] == 0x40 + s && b[255] == 0x40 + s && (FDCRead(&f,0,now) & 0x1C) == 0;
+    }
+    _Check("and its sectors can be read",ok);
+    f.isSingle = !isSingle;FDCWrite(&f,2,1,now);
+    _Check("but not in the other",_Do(0x80,b,false,NULL) == 0 && (FDCRead(&f,0,now) & 0x10));
+}
+
 int main(void) {
     _Both(true);_Both(false);
+    printf("Both on one disk\n");
+    f.disk[0].isProtected = false;f.disk[0].isMixed = true;f.isSingle = false;
+    _WriteTrack(true);_WriteTrack(false);
     printf("%d wrong\n",failed);
     return failed != 0;
 }

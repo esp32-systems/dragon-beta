@@ -12,7 +12,7 @@
 //      The MMU has 16 tasks, each of 16 pages of 4K, which are any of 256 blocks. Each task's map is kept worked out, so that
 //      changing task, which OS-9 does all the time, is changing a pointer. I/O is at $FC00-$FEFF in every one.
 //
-//      The DMA CPU has the bus first : it runs an instruction, then the main CPU has the cycles in which that left the bus
+//      The DMA CPU has the bus first : it runs a few instructions, then the main CPU has the cycles in which they left the bus
 //      alone. While it is halted, or waits, the main CPU runs by itself.
 //
 //      Everything is timed by lines, as long as the 6845 makes them, in pieces that end when the disk has something to do.
@@ -32,6 +32,7 @@
 #define PAGE            (0x1000)
 #define BLOCK_ROM       (0xFC)                                                      // The first of the ROM's,
 #define BLOCK_FIXED     (0xF0)                                                      // and of the map without the MMU
+#define DMA_CYCLES      (32)                                                        // It runs for this many at a time. Fewer is slower.
 #define TURBO_MOST      (24)
 #define DISPLAY_ROWS    (720)
 
@@ -111,7 +112,7 @@ static int KEEPINRAM(_RunCPUs)(int cycles) {
             }
         } else {
             const uint64_t dead = beta.dma.deadCycles;
-            const int ran = CPUExecute(&beta.dma,1);
+            const int ran = CPUExecute(&beta.dma,(left > DMA_CYCLES) ? DMA_CYCLES : left);
             left -= ran;pieceRun += ran;
             owed += (int)(beta.dma.deadCycles - dead);
             if (owed > 0 && !beta.dma.breakHit) owed -= CPUExecute(&beta.main,owed);
@@ -229,13 +230,12 @@ static inline int _RowLines(void) { return _IsInterlaced() ? beta.crtc[9] + 2 : 
 /**
  * @brief      The line's words, as the 6845 reads them.
  *
- * @param[in]  line   From the picture's first
+ * @param[in]  y      The line, from the picture's first
  * @param[in]  start  The address of that
  */
-static void KEEPINRAM(_Draw)(int line,int start,int field,uint32_t frames) {
+static void KEEPINRAM(_Draw)(int y,int start,uint32_t frames) {
     const uint8_t *r = beta.crtc;
-    const bool isInterlaced = _IsInterlaced();
-    const int each = _RowLines(),y = isInterlaced ? line * 2 + field : line,row = y / each,raster = y % each;
+    const int each = _RowLines(),row = y / each,raster = y % each;
     const int part = (r[6] * each > 300) ? 4 : 2,words = (r[1] > BETA_WORDS) ? BETA_WORDS : r[1]; // Five rows are this many lines.
     const int top = (DISPLAY_ROWS - r[6] * each * 5 / part) / 2,at = top + y * 5 / part,rows = top + (y + 1) * 5 / part - at;
     if (row >= r[6] || words == 0 || at < 0 || at + rows > DISPLAY_ROWS) return;
@@ -285,12 +285,10 @@ int BTAFrameTime(void) { return (int)((int64_t)frameCycles * 1000000 / BETA_CLOC
 
 void KEEPINRAM(BTARunFrame)(bool draw) {
     static uint32_t frames = 0;
-    static int field = 0;
     const uint8_t *r = beta.crtc;
     const int64_t before = pieceStart;
     rate = turbo ? turboRate : 1;
     KEYUpdate();DSKUpdate();
-    field ^= 1;
     const int start = ((r[12] << 8) | r[13]) & 0x3FFF;                              // It is kept from here.
     static uint32_t shape = 0;                                                      // Where the lines go, and are from
     const uint32_t now = (r[6] << 16) | (r[9] << 8) | (r[8] << 6) | (r[1] ^ (beta.graphics & (GRAPHICS_TEXT | GRAPHICS_FAST)) << 24);
@@ -304,7 +302,10 @@ void KEEPINRAM(BTARunFrame)(bool draw) {
         if (sync >= 0 && line == sync + 4) IOSync(false);
         IOLine(line);
         const int length = (r[0] < 16) ? BETA_LINE : (r[0] + 1) * ((beta.graphics & GRAPHICS_FAST) ? 1 : 2);
-        if (draw && r[0] >= 16) _Draw(line,start,field,frames);
+        if (draw && r[0] >= 16) {
+            _Draw(halves ? line * 2 : line,start,frames);
+            if (halves) _Draw(line * 2 + 1,start,frames);                           // Both fields, so that the picture doesn't shake
+        }
         _RunFor(length);
         #ifdef CPU_DEBUGGER
         if (!COMAppRunning()) break;

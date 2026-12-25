@@ -139,7 +139,7 @@ void VIDEnd(void) { }
 
 #else
 
-#define JOBS            (512)                                                       // More than a frame, and a power of 2
+#define JOBS            (1024)                                                      // More than a frame, and a power of 2
 #define WAKE_AT         (8)                                                         // Waking the task costs more than queueing.
 #define VIDEO_CORE      (1)
 #define VIDEO_PRIORITY  (3)                                                         // Below the sound's and USB's

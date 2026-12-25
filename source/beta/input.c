@@ -21,7 +21,7 @@
 #include "menu.h"
 
 #define CTRL            (0x11)                                                      // Either
-#define READY_FRAMES    (150)                                                       // It is ready for keys, but for its disk, by now.
+#define READY_FRAMES    (250)                                                       // With the disk quiet for this long, it is ready for keys.
 #define DEAD            (64)                                                        // A stick this near its middle is there
 
 static volatile bool resetWanted = false,turboWanted = false;
@@ -48,7 +48,9 @@ void INPTypeWhenReady(const char *text) {
 void INPRestart(void) { free(toType);toType = NULL;BTAReset(); }
 
 void INPFrame(void) {
-    if (toType == NULL || ++waitFrames < READY_FRAMES) return;
+    const bool isLoading = DSKIsBusy() || (DSKWhere(0)[0] != '\0' && beta.fdc.command < 0x80); // (The ROM takes 5 seconds to look.)
+    waitFrames = isLoading ? 0 : waitFrames + 1;
+    if (toType == NULL || waitFrames < READY_FRAMES) return;
     KEYType(toType);
     free(toType);toType = NULL;
 }

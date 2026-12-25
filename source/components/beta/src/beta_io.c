@@ -30,7 +30,13 @@
 #define RUN_MAIN        (0x02)                                                      // and B
 #define MOUSE_LINES     (4)                                                         // Lines between its pulses
 #define MOUSE_MOST      (200)                                                       // That can be waiting
+#ifdef RUNTIME
+#define PRINT_IN        "/"
+#define PRINT_FILE      "/printer.txt"
+#else
+#define PRINT_IN        "/dragonbeta"
 #define PRINT_FILE      "/dragonbeta/printer.txt"
+#endif
 #define PRINT_BUFFER    (256)
 
 static uint8_t lastTask = 0xFF;
@@ -63,8 +69,9 @@ static void _PrinterOutput(PIA6821STATE *pia,int side,uint8_t pins) { if (side =
 
 static void _Print(void) {
     if (printCount == 0) return;
-    const int32_t h = STGIsAvailable() ? FSOpenMode(PRINT_FILE,FSMODE_READ | FSMODE_WRITE | FSMODE_CREATE) : -1;
-    if (h >= 0) { FSSeek(h,FSSize(h));FSWrite(h,printed,printCount);FSClose(h); } else LOG("Can't write to %s",PRINT_FILE);
+    if (STGIsAvailable()) FSCreateDirectory(PRINT_IN);                              // A new card hasn't got it.
+    const int32_t h = STGIsAvailable() ? FSOpenMode(PRINT_FILE,FSMODE_WRITE | FSMODE_APPEND) : -1;
+    if (h >= 0) { FSWrite(h,printed,printCount);FSClose(h); } else LOG("Can't write to %s",PRINT_FILE);
     printCount = 0;
 }
 
@@ -107,7 +114,7 @@ static void _MouseOutput(PIA6821STATE *pia,int side,uint8_t pins) {
         return;
     }
     CPUSetHalt(&beta.main,(pins & RUN_MAIN) == 0);
-    AUDSetLevel((pins & 1) ? 255 : 0,BTANow());
+    AUDSetLevel((pins & pia->side[PIA_B].direction & 1) ? 255 : 0,BTANow());       // (Nothing drives it until it is an output.)
 }
 
 /**
@@ -127,7 +134,7 @@ static void _MoveMouse(int line) {
         mouseX += (mouseX > 0) ? -1 : 1;
         PIASetC1(p,PIA_A,false);PIASetC1(p,PIA_A,true);
     } else if ((line & (MOUSE_LINES * 2 - 1)) == MOUSE_LINES && mouseY != 0) {
-        mouseWay = (mouseWay & ~0x20) | ((mouseY > 0) ? 0 : 0x20);
+        mouseWay = (mouseWay & ~0x20) | ((mouseY > 0) ? 0x20 : 0);
         mouseY += (mouseY > 0) ? -1 : 1;
         PIASetC2(p,PIA_A,false);PIASetC2(p,PIA_A,true);
     }
