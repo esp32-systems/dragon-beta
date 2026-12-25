@@ -35,9 +35,9 @@ static EVENT *events;
 static uint32_t in = 0,out = 0;
 static uint32_t machineTime = 0;                                                    // Which core 1 looks at
 
-static int level = 0;                                                               // Core 1's
+static int level = 255;                                                             // Core 1's
 static uint32_t cyclesPerSample,playTime = 0,playPart = 0;                          // cyclesPerSample is x 65536
-static float steady = 0.0f;
+static float steady = 255 * LEVEL;                                                  // It is on until something turns it off, so there is no click
 
 #define GET(v)          __atomic_load_n(&(v),__ATOMIC_ACQUIRE)
 #define SET(v,n)        __atomic_store_n(&(v),n,__ATOMIC_RELEASE)
@@ -53,7 +53,7 @@ bool AUDInitialise(int sampleRate) {
 }
 
 void KEEPINRAM(AUDSetLevel)(int new,int64_t now) {
-    static int was = 0;
+    static int was = 255;
     if (new == was || events == NULL || in - GET(out) >= EVENTS) return;            // (Full : it is running flat out.)
     was = new;
     events[in % EVENTS] = (EVENT){ (uint32_t)now,new };

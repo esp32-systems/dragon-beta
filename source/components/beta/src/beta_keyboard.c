@@ -98,8 +98,9 @@ static char typing[2048];
 static int typeAt = -1,typeFrame = 0;                                               // -1 : not typing
 
 void KEYType(const char *text) {
-    strncpy(typing,text,sizeof(typing) - 1);
-    typeAt = typeFrame = 0;
+    if (typeAt < 0) { typing[0] = '\0';typeAt = typeFrame = 0; }                    // Or else it goes after what is being typed.
+    if (typeAt > 0) { memmove(typing,typing + typeAt,strlen(typing + typeAt) + 1);typeAt = 0; }
+    strncat(typing,text,sizeof(typing) - 1 - strlen(typing));
 }
 bool KEYIsTyping(void) { return typeAt >= 0; }
 

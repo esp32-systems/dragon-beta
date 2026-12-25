@@ -17,7 +17,8 @@
 //
 //          DMK         A header of 16 bytes, then all that is on each track, after a table of 128 bytes. A single density byte is
 //                      there twice, unless the header says not
-//          Others      Only the sectors, 10 for the first track and 16 for each of the others
+//          Others      Only the sectors, 10 for the first track and 16 for each of the others. OS-9 says in the first of them how
+//                      many sides there are ; if it is all zeros, there are two
 //
 
 #include <stdlib.h>
@@ -211,7 +212,8 @@ bool DSKInsertData(int drive,const char *name,const uint8_t *data,int size) {
             if (size < TRACK_DATA || size % SECTOR_SIZE != 0) return false;
             const int sectors = size / SECTOR_SIZE;
             if (data[3] == 18 && data[0x12] == 18) return false;                    // OS-9 says that it has 18, which this can't be.
-            new.sides = ((data[0x10] & 1) || sectors > FDC_MOST_TRACKS * SECTORS) ? 2 : 1;
+            const bool isBlank = (data[0] | data[1] | data[2] | data[3]) == 0;       // OS-9 formats disks on both sides.
+            new.sides = (isBlank || (data[0x10] & 1) || sectors > FDC_MOST_TRACKS * SECTORS) ? 2 : 1;
             isShort = true;
             new.tracks = (sectors + (isShort ? SECTORS - FIRST_SECTORS : 0) + SECTORS * new.sides - 1) / (SECTORS * new.sides);
             new.trackSize = TRACK_SIZE;
