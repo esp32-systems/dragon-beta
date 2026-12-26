@@ -56,3 +56,7 @@ At full speed, 50 frames a second.
 ## Version 1.1
 
 All 1,258 sectors of each of the replica's six `.hfe` disks have the right checksum. OS-9 starts from the two that have it, and its `dcheck` says that all six are intact. It says the same of an empty disk from the menu, with a file copied to it. Five disks end with the same picture as in version 1.0.
+
+## The serial port
+
+`python3 source/tests/serial.py`, on the PC, 26th December 2026 : right. OS-9 is started with `tsmon /t1&`, and somebody logs in from the other end, sends lines of 55 characters at once, and lists directories and files. Nothing is lost. On the board nothing was connected to it.

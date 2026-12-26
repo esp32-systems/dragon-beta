@@ -2,7 +2,7 @@
 
 ## What it hasn't got
 
-- **The serial port**. OS-9 can open `/t1`, and what is sent goes nowhere.
+- The serial port's wires for DTR, RTS, DCD and DSR. The other end is always there, and ready.
 - The light pen, and anything in the expansion slots, such as a hard disk.
 - Disks with 18 sectors on a track, as only the sectors. A `.dmk` of one can be used.
 - Writing to `.hfe` files.

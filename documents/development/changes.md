@@ -1,5 +1,9 @@
 # Changes, newest first
 
+## 26th December 2026 : version 1.3
+
+- **The serial port works** : OS-9's `/t1`, on the board's UEXT connector, or a TCP port on a PC (`-uart`). `tsmon /t1&` lets a second person log in.
+
 ## 26th December 2026 : version 1.2
 
 - **The board's green LED flashes while something loads.**

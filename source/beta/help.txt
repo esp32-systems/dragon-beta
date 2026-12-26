@@ -8,6 +8,7 @@ Options :
   -screenshot <f>  save the display (a PPM file) when it closes
   -dump <f>        save the RAM when it closes
   -samples <f>     save the sound : 16 bit samples, two channels, 48000Hz
+  -uart            the serial port on TCP port 6511
   -type <text>     type this once it is ready : \n is ENTER
 
 Print Screen is the menu, and Scroll Lock the debugger. Ctrl-Escape restarts it. Ctrl-F12 is turbo.

@@ -108,6 +108,13 @@ void IOWritePage(int task,int page,uint8_t block);                              
 void IOSelectMaps(void);
 void IOLine(int line);                                                              // A line has begun : HSYNC, the mouse and the printer
 void IOSync(bool on);                                                               // VSYNC
+void IOInterrupts(void);                                                            // The serial port's may have changed.
+//      beta_serial.c
+void SERReset(void);
+uint8_t SERRead(int reg);
+void SERWrite(int reg,uint8_t data);
+void SERLine(void);
+bool SERInterrupt(void);
 //      beta_run.c
 bool BTAUpdate(void);                                                               // Run a frame, if it is time for one
 void BTASetSpeed(int times);                                                        // 0 is flat out

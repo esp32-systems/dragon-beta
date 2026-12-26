@@ -11,7 +11,7 @@
 //
 //          FC20    PIA 0 : A is the printer. B is the keyboard, and a drive's ready
 //          FC24    PIA 1 : A is the drives, and halts the DMA CPU. B is the beeper and mouse, and halts the main CPU
-//          FC40    6551 : it is always ready to send, and nothing comes
+//          FC40    6551 : the serial port (beta_serial.c)
 //          FC80    6845 : address, and data
 //          FCA0    The colour map
 //          FCC0    PIA 2 : A is the task, and the DMA CPU's NMI. B is the graphics
@@ -50,9 +50,12 @@ static int printCount = 0,printQuiet = 0,acknowledge = 0;
  */
 static void _Interrupts(PIA6821STATE *pia) {
     const PIA6821STATE *p = &beta.pia[PIA_PRINTER],*m = &beta.pia[PIA_MOUSE],*t = &beta.pia[PIA_TASK];
-    CPUSetIRQ(&beta.main,PIAIRQ(p,PIA_A) || PIAIRQ(m,PIA_A) || PIAIRQ(m,PIA_B) || PIAIRQ(t,PIA_A) || PIAIRQ(t,PIA_B));
+    CPUSetIRQ(&beta.main,PIAIRQ(p,PIA_A) || PIAIRQ(m,PIA_A) || PIAIRQ(m,PIA_B) || PIAIRQ(t,PIA_A) || PIAIRQ(t,PIA_B) ||
+                          SERInterrupt());
     CPUSetFIRQ(&beta.main,PIAIRQ(p,PIA_B));
 }
+
+void IOInterrupts(void) { _Interrupts(NULL); }
 
 // *******************************************************************************************
 //
@@ -159,6 +162,7 @@ void IOSync(bool on) { PIASetC2(&beta.pia[PIA_TASK],PIA_B,on); }
 
 void KEEPINRAM(IOLine)(int line) {
     PIA6821STATE *p = &beta.pia[PIA_PRINTER];
+    SERLine();
     PIASetC1(p,PIA_B,false);PIASetC1(p,PIA_B,true);                                 // HSYNC
     if ((line & (MOUSE_LINES - 1)) == 0) _MoveMouse(line);
     if (acknowledge > 0 && --acknowledge == 0) { PIASetC1(p,PIA_A,true);PIASetC1(p,PIA_A,false); }
@@ -192,6 +196,7 @@ void IOReset(void) {
     beta.pia[PIA_MOUSE].output = _MouseOutput;
     beta.pia[PIA_TASK].output = _TaskOutput;
     for (int i = 0;i < 3;i++) beta.pia[i].interrupt = _Interrupts;
+    SERReset();
     lastTask = 0xFF;mouseX = mouseY = 0;
     for (int i = 0;i < 3;i++) PIAReset(&beta.pia[i]);                               // Their pins go high, so the DMA CPU stops, and the MMU is off.
     BTADiskLines();
@@ -200,7 +205,7 @@ void IOReset(void) {
 uint8_t KEEPINRAM(IORead)(CPU6809STATE *cpu,uint16_t address) {
     switch (address >> 5) {
         case 0xFC20 >> 5:   return PIARead(&beta.pia[(address & 4) ? PIA_MOUSE : PIA_PRINTER],address & 3);
-        case 0xFC40 >> 5:   return ((address & 3) == 1) ? 0x10 : 0x00;
+        case 0xFC40 >> 5:   return SERRead(address & 3);
         case 0xFC80 >> 5:   return ((address & 1) && beta.crtcSelect >= 14 && beta.crtcSelect <= 15) ? beta.crtc[beta.crtcSelect] : 0; // (16 and 17 : the light pen's)
         case 0xFCC0 >> 5:   return PIARead(&beta.pia[PIA_TASK],address & 3);
         case 0xFCE0 >> 5: {
@@ -216,6 +221,7 @@ void KEEPINRAM(IOWrite)(CPU6809STATE *cpu,uint16_t address,uint8_t data) {
     if (address >= 0xFE00) { IOWritePage((cpu == &beta.dma) ? 0 : beta.task,address & 15,data);return; }
     switch (address >> 5) {
         case 0xFC20 >> 5:   PIAWrite(&beta.pia[(address & 4) ? PIA_MOUSE : PIA_PRINTER],address & 3,data);return;
+        case 0xFC40 >> 5:   SERWrite(address & 3,data);return;
         case 0xFC80 >> 5:
             if ((address & 1) == 0) beta.crtcSelect = data & 31; else if (beta.crtcSelect < 16) beta.crtc[beta.crtcSelect] = data;
             return;

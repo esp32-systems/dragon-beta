@@ -89,6 +89,15 @@ What is written to a disk is saved soon after the last of it.
 
 What goes to OS-9's `/p` is added to `printer.txt`, which on the board is in `/dragonbeta` on the SD card. `list greeting >/p` is one way.
 
+## The serial port
+
+OS-9 has it as `/t1`, at 9600 baud, 8 bits and no parity.
+
+- **On the board** it is the UEXT connector : pin 3 is TXD (sent), pin 4 RXD (received), pin 2 ground, at 3.3V. A 3.3V USB serial adapter connects it to a PC. A real RS-232 port needs a converter.
+- **On a PC**, start it with `-uart`, and connect to port 6511 on the same computer with a terminal program that can use TCP, or `nc localhost 6511`.
+
+`echo hello >/t1` sends a line. **`tsmon /t1&` lets somebody else log in there** : they press RETURN twice, and have a shell of their own while you use yours.
+
 ## The menu
 
 It chooses the memory, disks, speeds and volume. The memory changes at the next restart. What you choose is kept in `dragonbeta.cfg`, which on the board is in `/dragonbeta` on the SD card.
