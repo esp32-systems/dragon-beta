@@ -13,6 +13,6 @@ The Dragon Beta, for the Olimex ESP32-P4-PC, Linux and Windows, by `/aux/systems
 - [x] On the board, at full speed.
 - [x] The documents.
 - [x] Its repository, and version 1.0.
-- [ ] 10. Version 1.1 : `.hfe` disks, empty disks, and less of core 0
+- [x] 10. Version 1.1 : `.hfe` disks, empty disks, and less of core 0
 
 `../todo.md` has what could come after.

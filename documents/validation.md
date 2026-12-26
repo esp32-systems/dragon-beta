@@ -49,7 +49,7 @@ At full speed, 50 frames a second.
 | --- | --- |
 | OS-9, starting | 20% |
 | OS-9, waiting for a key | 9% (13% in version 1.0) |
-| The demonstration | 29% (31%) |
+| The demonstration | 29% to 33%, by the scene (31% at one, in version 1.0) |
 | Elite's title, with both CPUs busy | 36% (42%) |
 | Turbo, with OS-9 waiting | 42MHz, 24 times as fast |
 
