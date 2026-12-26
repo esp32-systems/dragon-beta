@@ -11,6 +11,7 @@
 
 #include <stdlib.h>
 #include "common_module.h"
+#include "storage_module.h"
 #include "sound_module.h"
 #include "display_module.h"
 #include "beta_module.h"
@@ -100,6 +101,7 @@ bool BTAUpdate(void) {
     #endif
     if (draw) { lastDrawn = now;statistics.drawn++; }
     BTARunFrame(draw);
+    if (DSKIsBusy() && DSKWhere(beta.fdc.drive)[0] != 0) STGLoading();              // Flash the LED
     statistics.frames++;
     const int taken = COMClockMicroseconds() - now;
     statistics.busy += taken;
