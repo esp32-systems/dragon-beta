@@ -197,6 +197,42 @@ static void _Save(int drive) {
     memset(d->isChanged,0,sizeof(d->isChanged));
 }
 
+static void _Put(uint8_t *p,uint32_t v,int bytes) { while (bytes-- > 0) { p[bytes] = v;v >>= 8; } }
+
+/**
+ * @brief      Make an empty disk's file, as OS-9 formats one : what it is, a map of what is used, and the directory.
+ */
+bool DSKCreate(const char *name) {
+    enum { TRACKS = 80,SIDES = 2,TOTAL = TRACKS * SIDES * SECTORS - (SECTORS - FIRST_SECTORS),MAP = 1,MAP_SIZE = (TOTAL + 7) / 8 };
+    enum { ROOT = MAP + (MAP_SIZE + SECTOR_SIZE - 1) / SECTOR_SIZE,ROOT_SECTORS = 7,USED = ROOT + 1 + ROOT_SECTORS,ENTRY = 32 };
+    static const uint8_t made[5] = { 86,1,1,0,0 };                                  // A date : it must have one.
+    static uint8_t sector[SECTOR_SIZE];
+    const int32_t h = STGIsAvailable() ? FSOpenMode((char *)name,FSMODE_CREATE | FSMODE_WRITE) : -1;
+    bool ok = h >= 0;
+    for (int s = 0;s < TOTAL && ok;s++) {
+        memset(sector,0,sizeof(sector));
+        if (s == 0) {
+            _Put(sector,TOTAL,3);sector[3] = SECTORS;_Put(sector + 4,MAP_SIZE,2);_Put(sector + 6,1,2);_Put(sector + 8,ROOT,3);
+            sector[13] = 0xFF;_Put(sector + 14,0x4E45,2);sector[16] = 7;_Put(sector + 17,SECTORS,2); // Who can use it, a number, both sides of 96 tracks an inch
+            memcpy(sector + 26,made,sizeof(made));memcpy(sector + 31,"Ne\xF7",3);
+        }
+        if (s >= MAP && s < ROOT) for (int i = 0;i < SECTOR_SIZE * 8;i++) {         // A bit for each, 1 if it's used or isn't there
+            const int which = (s - MAP) * SECTOR_SIZE * 8 + i;
+            if (which < USED || which >= TOTAL) sector[i >> 3] |= 0x80 >> (i & 7);
+        }
+        if (s == ROOT) {
+            sector[0] = 0xBF;memcpy(sector + 3,made,sizeof(made));sector[8] = 2;_Put(sector + 9,ENTRY * 2,4);
+            memcpy(sector + 13,made,3);_Put(sector + 16,ROOT + 1,3);_Put(sector + 19,ROOT_SECTORS,2);
+        }
+        if (s == ROOT + 1) {
+            sector[0] = '.';sector[1] = '.' | 0x80;_Put(sector + 29,ROOT,3);sector[ENTRY] = '.' | 0x80;_Put(sector + ENTRY + 29,ROOT,3);
+        }
+        ok = FSWrite(h,sector,SECTOR_SIZE) == SECTOR_SIZE;
+    }
+    if (h >= 0) ok = FSClose(h) >= 0 && ok;
+    return ok;
+}
+
 bool DSKInsertData(int drive,const char *name,const uint8_t *data,int size) {
     static FDCDISK new;                                                             // (Too big for the stack)
     FDCDISK *d = &beta.fdc.disk[drive];

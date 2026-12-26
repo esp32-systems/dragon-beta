@@ -134,6 +134,7 @@ void AUDFill(int16_t *stereo,int frames);
 //      beta_disk.c
 bool DSKInsert(int drive,const char *name);                                         // On the storage, or "" for none
 bool DSKInsertData(int drive,const char *name,const uint8_t *data,int size);        // Or one that has been read
+bool DSKCreate(const char *name);                                                   // Make an empty one's file, that OS-9 can use
 const char *DSKWhere(int drive);
 bool DSKIsBusy(void);
 void DSKReset(void);
