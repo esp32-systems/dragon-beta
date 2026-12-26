@@ -180,7 +180,7 @@ static int _Compare(const void *a,const void *b) {
 }
 
 static bool _IsWanted(const char *name) {
-    static const char *disks[] = { ".dsk",".dmk",".img",".os9",NULL };
+    static const char *disks[] = { ".dsk",".dmk",".img",".os9",".hfe",NULL };
     const char *type = strrchr(name,'.');
     for (const char **t = disks;type != NULL && *t != NULL;t++) if (strcasecmp(type,*t) == 0) return true;
     return false;

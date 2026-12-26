@@ -71,7 +71,7 @@ typedef struct {
     int16_t left;                                                                   // Where it starts, of 640
     uint8_t map[4];
     uint8_t data[BETA_WORDS * 2];
-} BETALINE;
+} __attribute__((aligned(4))) BETALINE;
 
 typedef struct {
     uint64_t cycles,busy;                                                           // The main CPU's, and microseconds

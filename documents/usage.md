@@ -76,7 +76,9 @@ A mouse is the Beta's mouse. The first gamepad is the number pad's 4, 6, 8, 2 an
 
 What is written to a disk is saved soon after the last of it.
 
-**To make an empty disk**, make a file of zeros of one of these sizes, choose it for a drive, and format it from OS-9. On Linux, `truncate -s 326144 new.dsk` makes one.
+`.hfe` files can be used too, which have what a real disk's head reads. They are only read.
+
+**To make an empty disk**, choose "(make an empty one here)" for a drive in the menu. It is formatted for OS-9, with 80 tracks and two sides : 638K.
 
 | Bytes | In drive 1 | |
 | --- | --- | --- |

@@ -5,8 +5,7 @@
 - **The serial port**. OS-9 can open `/t1`, and what is sent goes nowhere.
 - The light pen, and anything in the expansion slots, such as a hard disk.
 - Disks with 18 sectors on a track, as only the sectors. A `.dmk` of one can be used.
-- `.hfe` files.
-- A new empty disk can't be made from the menu : `usage.md` says how to make one.
+- Writing to `.hfe` files.
 
 ## What differs
 

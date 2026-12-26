@@ -1,5 +1,12 @@
 # Changes, newest first
 
+## 26th December 2026 : version 1.1
+
+- **Version 1.1.**
+- `.hfe` disks, which the replica board's project has. They are only read.
+- Empty disks can be made from the menu, formatted for OS-9.
+- The machine takes less of the board : 36% of core 0 at Elite's title.
+
 ## 25th December 2026 : version 1.0
 
 - **Version 1.0 is released.**

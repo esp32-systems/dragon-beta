@@ -17,6 +17,8 @@
 //
 //          DMK         A header of 16 bytes, then all that is on each track, after a table of 128 bytes. A single density byte is
 //                      there twice, unless the header says not
+//          HFE         "HXCPICFE" : what a real disk's head had. Each side's cells in turn, 256 bytes of them at a time, the lowest
+//                      bit first. MFM's are as they are ; FM's are twice as far apart. Only read
 //          Others      Only the sectors, 10 for the first track and 16 for each of the others. OS-9 says in the first of them how
 //                      many sides there are ; if it is all zeros, there are two
 //
@@ -36,6 +38,8 @@
 #define TRACK_SIZE      (6272)
 #define TABLE           (128)                                                       // DMK's, on each track
 #define DMK_HEADER      (16)
+#define HFE_BLOCK       (512)                                                       // Half of it for each side
+#define HFE_RATE        (250)                                                       // Thousands of bits a second, about
 #define DMK_ONE_SIDE    (0x10)
 #define DMK_ONCE        (0x40)                                                      // Its single density bytes are there once.
 #define DMK_DOUBLE      (0x8000)                                                    // In its table : the sector is double density
@@ -46,7 +50,7 @@
 #define SELECT_SINGLE   (0x40)
 
 static char where[BETA_DRIVES][FS_MAXFILENAMESIZE+1];
-static struct { bool isDMK,isOnce,hasShortFirst; } kind[BETA_DRIVES];
+static struct { bool isDMK,isOnce,hasShortFirst,isReadOnly; } kind[BETA_DRIVES];
 
 const char *DSKWhere(int drive) { return where[drive]; }
 bool DSKIsBusy(void) { return FDCIsBusy(&beta.fdc); }
@@ -172,7 +176,7 @@ static bool _FromDMK(uint8_t *to,const uint8_t *from,int size,bool isOnce) {
 
 static void _Save(int drive) {
     FDCDISK *d = &beta.fdc.disk[drive];
-    if (d->data == NULL) return;
+    if (d->data == NULL || kind[drive].isReadOnly) return;
     const int all = d->tracks * d->sides;
     bool isChanged = false,ok = true;
     for (int i = 0;i < all;i++) isChanged |= d->isChanged[i % d->sides][i / d->sides];
@@ -195,6 +199,70 @@ static void _Save(int drive) {
     free(data);
     if (h < 0 || !ok) { LOG("Can't write to %s",where[drive]);d->isProtected = true; }
     memset(d->isChanged,0,sizeof(d->isChanged));
+}
+
+static inline int _Cell(const uint8_t *b,int side,int at) {                         // One of a side's, in an .hfe
+    const int n = at >> 3;
+    return (b[(n / (HFE_BLOCK / 2)) * HFE_BLOCK + side * (HFE_BLOCK / 2) + n % (HFE_BLOCK / 2)] >> (at & 7)) & 1;
+}
+
+/**
+ * @brief      Look for a mark, from here on. Each has a clock missing, so nothing else is like it.
+ *
+ * @return     The cell after it, or -1
+ */
+static int _HFEMark(const uint8_t *b,int side,int count,int from,bool isSingle,uint8_t *mark) {
+    uint32_t last = 0;
+    for (int i = from;i < count;i++) {
+        last = (last << 1) | _Cell(b,side,i);
+        if (!isSingle) { if ((last & 0xFFFF) == 0x4489) { *mark = 0xA1;return i + 1; } continue; }
+        if (last == 0xAA222AA8 || last == 0xAA2228AA || last == 0xAA222888) {        // $FE, $FB and $F8, with the clock $C7
+            *mark = (last == 0xAA222AA8) ? 0xFE : (last == 0xAA2228AA) ? 0xFB : 0xF8;
+            return i + 1;
+        }
+    }
+    return -1;
+}
+
+/**
+ * @brief      A track of an .hfe, as bytes. It starts just before an ID, so that no sector is in two halves.
+ *
+ * @return     It is single density
+ */
+static bool _FromHFE(uint8_t *to,const uint8_t *b,int side,int count,int size) {
+    uint8_t mark;
+    int marks[2] = { 0,0 };
+    for (int s = 0;s < 2;s++) for (int at = 0;(at = _HFEMark(b,side,count,at,s != 0,&mark)) >= 0;) marks[s]++;
+    const bool isSingle = marks[1] * 3 > marks[0];                                  // (Double density has three together.)
+    const int each = isSingle ? 32 : 16,step = isSingle ? 4 : 2,most = isSingle ? size / 2 : size;
+    memset(to,isSingle ? 0xFF : 0x4E,size);
+    if (marks[0] + marks[1] == 0) return false;
+    int start = -1;
+    for (int at = 0;start < 0 && (at = _HFEMark(b,side,count,at,isSingle,&mark)) >= 0;) {
+        if (isSingle) { if (mark == 0xFE) start = at - each;continue; }
+        int d = 0;
+        for (int i = 0;i < 8 && at + i * 2 + 1 < count;i++) d = (d << 1) | _Cell(b,side,at + i * 2 + 1);
+        if (d == 0xFE) start = at - each * 3;
+    }
+    if (start < 0) return isSingle;
+    int n = 0;
+    uint32_t last = 0;
+    uint8_t *begin = to;
+    memset(to,0,isSingle ? 6 : 12);to += isSingle ? 6 : 12;
+    for (int i = 0,left = each,d = 0;i < count && to < begin + most;i++) {
+        const int bit = _Cell(b,side,(start + i) % count);
+        last = (last << 1) | bit;
+        left--;
+        if (left % step == (isSingle ? 1 : 0)) d = (d << 1) | bit;
+        bool isMark = false;
+        if (!isSingle && (last & 0xFFFF) == 0x4489) { d = 0xA1;isMark = true; }
+        if (isSingle && (last == 0xAA222AA8 || last == 0xAA2228AA || last == 0xAA222888)) {
+            d = (last == 0xAA222AA8) ? 0xFE : (last == 0xAA2228AA) ? 0xFB : 0xF8;isMark = true;
+            if (n >= 3) to[-1] = to[-2] = to[-3] = 0;                               // There were, but not in step.
+        }
+        if (left == 0 || isMark) { *to++ = d;left = each;d = 0;n++; }
+    }
+    return isSingle;
 }
 
 static void _Put(uint8_t *p,uint32_t v,int bytes) { while (bytes-- > 0) { p[bytes] = v;v >>= 8; } }
@@ -236,11 +304,16 @@ bool DSKCreate(const char *name) {
 bool DSKInsertData(int drive,const char *name,const uint8_t *data,int size) {
     static FDCDISK new;                                                             // (Too big for the stack)
     FDCDISK *d = &beta.fdc.disk[drive];
-    bool isDMK = false,isOnce = false,isShort = false;
+    bool isDMK = false,isOnce = false,isShort = false,isHFE = false;
     memset(&new,0,sizeof(new));
     if (name[0] != '\0') {
         const int length = (size > DMK_HEADER) ? data[2] | (data[3] << 8) : 0;
-        if (length > TABLE + 1000 && length <= 0x4000 && data[1] > 0 && data[1] <= FDC_MOST_TRACKS &&
+        if (size > HFE_BLOCK * 2 && memcmp(data,"HXCPICFE",8) == 0) {
+            const int rate = data[12] | (data[13] << 8),list = (data[18] | (data[19] << 8)) * HFE_BLOCK;
+            isHFE = true;
+            new.tracks = data[9];new.sides = data[10];new.trackSize = TRACK_SIZE;new.isProtected = true;
+            if (new.tracks < 1 || new.sides < 1 || new.sides > 2 || rate < HFE_RATE - 25 || rate > HFE_RATE + 25 || list + new.tracks * 4 > size) return false;
+        } else if (length > TABLE + 1000 && length <= 0x4000 && data[1] > 0 && data[1] <= FDC_MOST_TRACKS &&
             (data[0] == 0 || data[0] == 0xFF) && size % length == DMK_HEADER && size >= DMK_HEADER + data[1] * length * ((data[4] & DMK_ONE_SIDE) ? 1 : 2)) {
             isDMK = true;isOnce = (data[4] & DMK_ONCE) != 0;
             new.tracks = data[1];new.sides = (data[4] & DMK_ONE_SIDE) ? 1 : 2;new.trackSize = length - TABLE;new.isProtected = data[0] == 0xFF;
@@ -260,6 +333,12 @@ bool DSKInsertData(int drive,const char *name,const uint8_t *data,int size) {
         uint8_t *sectors = _Allocate(TRACK_DATA);
         if (new.data == NULL || sectors == NULL) { free(new.data);free(sectors);return false; }
         for (int i = 0;i < new.tracks * new.sides;i++) {
+            if (isHFE) {
+                const uint8_t *t = data + (data[18] | (data[19] << 8)) * HFE_BLOCK + i / new.sides * 4;
+                const int at = (t[0] | (t[1] << 8)) * HFE_BLOCK,bytes = t[2] | (t[3] << 8);
+                if (at + bytes <= size) *_Single(&new,i) = _FromHFE(_Track(&new,i),data + at,i % new.sides,bytes / 2 * 8,TRACK_SIZE);
+                continue;
+            }
             if (isDMK) {
                 *_Single(&new,i) = _FromDMK(_Track(&new,i),data + DMK_HEADER + i * (new.trackSize + TABLE),new.trackSize,isOnce);
                 continue;
@@ -284,7 +363,7 @@ bool DSKInsertData(int drive,const char *name,const uint8_t *data,int size) {
     if (FDCIsBusy(&beta.fdc)) FDCReset(&beta.fdc);                                  // (It has a pointer to the old one.)
     free(d->data);
     *d = new;
-    kind[drive].isDMK = isDMK;kind[drive].isOnce = isOnce;kind[drive].hasShortFirst = isShort;
+    kind[drive].isDMK = isDMK;kind[drive].isOnce = isOnce;kind[drive].hasShortFirst = isShort;kind[drive].isReadOnly = isHFE;
     snprintf(where[drive],sizeof(where[drive]),"%s",name);
     return true;
 }

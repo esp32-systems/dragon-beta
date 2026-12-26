@@ -48,7 +48,11 @@ At full speed, 50 frames a second.
 | | Core 0 |
 | --- | --- |
 | OS-9, starting | 20% |
-| OS-9, waiting for a key | 13% |
-| The demonstration | 31% |
-| Elite's title, with both CPUs busy | 42% |
+| OS-9, waiting for a key | 9% (13% in version 1.0) |
+| The demonstration | 29% (31%) |
+| Elite's title, with both CPUs busy | 36% (42%) |
 | Turbo, with OS-9 waiting | 42MHz, 24 times as fast |
+
+## Version 1.1
+
+All 1,258 sectors of each of the replica's six `.hfe` disks have the right checksum. OS-9 starts from the two that have it, and its `dcheck` says that all six are intact. It says the same of an empty disk from the menu, with a file copied to it. Five disks end with the same picture as in version 1.0.

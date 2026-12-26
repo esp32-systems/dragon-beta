@@ -36,7 +36,9 @@
 #define USED(l)         (offsetof(BETALINE,data) + (l)->words * 2)
 
 static volatile bool redraw = true;                                                 // The next frame, all of it
-static BETALINE *seen;                                                              // What is on the display, by its first row
+static struct { uint32_t a,b; } seen[DSP_HEIGHT];                                   // What is on the display, by its first row : checksums
+
+#define TURN(x,n)       (((x) << (n)) | ((x) >> (32 - (n))))                        // A multiply only changes the bits above it
 static uint32_t colours[BETA_COLOURS];
 
 static void *_Allocate(int size) {
@@ -91,20 +93,37 @@ static void KEEPINRAM(_Graphics)(const BETALINE *l,uint8_t *to) {
     }
 }
 
+typedef struct { uint32_t a,b; } SUM;
+
+/**
+ * @brief      Add to a checksum. It is of words, and then what bytes are left.
+ */
+static inline void _Add(SUM *s,const void *from,int size) {
+    const uint32_t *p = from;
+    for (;size >= 4;size -= 4,p++) { s->a = TURN(s->a ^ *p,13) * 0x9E3779B1u;s->b = TURN(s->b ^ *p,17) * 0x85EBCA6Bu; }
+    for (const uint8_t *q = (const uint8_t *)p;size > 0;size--,q++) { s->a = TURN(s->a ^ *q,13) * 0x9E3779B1u;s->b = TURN(s->b ^ *q,17) * 0x85EBCA6Bu; }
+}
+
+/**
+ * @brief      Is it to be drawn ? Not if it is what is there already. It is known by a checksum, in memory on the chip : on the
+ *             board, copying the line to the queue takes longer than making that.
+ */
+static bool KEEPINRAM(_IsWanted)(const BETALINE *l) {
+    static bool all = false;
+    if (l->rows == 0) { all = redraw || l->words != 0;redraw = false;return l->words != 0; } // A new frame. words : clear everything
+    SUM s = { 0,1 };
+    _Add(&s,l,USED(l));
+    if (!all && seen[l->row].a == s.a && seen[l->row].b == s.b) return false;
+    seen[l->row].a = s.a;seen[l->row].b = s.b;
+    return true;
+}
+
 /**
  * @brief      Draw a line, if it isn't what is there already. Four pixels of the display are three words.
  */
 static void KEEPINRAM(_Do)(const BETALINE *l) {
-    static bool all = false;
     static uint8_t pixels[PIXELS + 16];
-    if (l->rows == 0) {                                                             // A new frame. words : clear everything
-        all = redraw || l->words != 0;redraw = false;
-        if (l->words != 0) { DSPFillRect((DSP_WIDTH - WIDTH) / 2,0,WIDTH,DSP_HEIGHT,0);DSPFlush(0,DSP_HEIGHT); }
-        return;
-    }
-    BETALINE *was = &seen[l->row];
-    if (!all && memcmp(was,l,USED(l)) == 0) return;
-    memcpy(was,l,USED(l));
+    if (l->rows == 0) { DSPFillRect((DSP_WIDTH - WIDTH) / 2,0,WIDTH,DSP_HEIGHT,0);DSPFlush(0,DSP_HEIGHT);return; } // Clear everything
     memset(pixels,0,PIXELS);
     if (l->graphics & GRAPHICS_TEXT) _Text(l,pixels); else _Graphics(l,pixels);
     uint8_t *buffer = DSPRowBuffer();
@@ -132,7 +151,7 @@ static void KEEPINRAM(_Do)(const BETALINE *l) {
 #ifdef RUNTIME
 
 static bool _QueueInitialise(void) { return true; }
-void VIDLine(const BETALINE *l) { _Do(l); }
+void VIDLine(const BETALINE *l) { if (_IsWanted(l)) _Do(l); }
 bool VIDReady(void) { return true; }
 void VIDFlush(void) { }
 void VIDEnd(void) { }
@@ -140,6 +159,7 @@ void VIDEnd(void) { }
 #else
 
 #define JOBS            (1024)                                                      // More than a frame, and a power of 2
+#define MOST_LEFT       (64)                                                        // Of the last frame, for another to be drawn
 #define WAKE_AT         (8)                                                         // Waking the task costs more than queueing.
 #define VIDEO_CORE      (1)
 #define VIDEO_PRIORITY  (3)                                                         // Below the sound's and USB's
@@ -164,6 +184,7 @@ static void KEEPINRAM(_Task)(void *arg) {
 static void KEEPINRAM(_Wake)(void) { if (GET(sleeping)) xTaskNotifyGive(task); }
 
 void KEEPINRAM(VIDLine)(const BETALINE *l) {
+    if (!_IsWanted(l)) return;
     if (added - GET(taken) >= JOBS) { _Wake();while (added - GET(taken) >= JOBS) { } }
     memcpy(&jobs[added % JOBS],l,USED(l));                                          // Only what is used is copied.
     SET(added,added + 1);
@@ -171,7 +192,7 @@ void KEEPINRAM(VIDLine)(const BETALINE *l) {
 }
 
 void VIDEnd(void) { _Wake(); }
-bool KEEPINRAM(VIDReady)(void) { return GET(taken) == GET(added); }
+bool KEEPINRAM(VIDReady)(void) { return added - GET(taken) < MOST_LEFT; }
 
 /**
  * @brief      Wait until everything queued is drawn, as the frame buffer is wanted.
@@ -179,7 +200,7 @@ bool KEEPINRAM(VIDReady)(void) { return GET(taken) == GET(added); }
 void VIDFlush(void) {
     if (xTaskGetCurrentTaskHandle() == task) return;                                // (It is the drawing that wants it.)
     _Wake();
-    while (!VIDReady()) vTaskDelay(1);
+    while (GET(taken) != added) vTaskDelay(1);
 }
 
 static bool _QueueInitialise(void) {
@@ -204,9 +225,8 @@ void KEEPINRAM(VIDBegin)(bool isNew) {
 }
 
 bool VIDInitialise(void) {
-    seen = _Allocate(DSP_HEIGHT * sizeof(BETALINE));
     _MakeColours();
-    return seen != NULL && _QueueInitialise();
+    return _QueueInitialise();
 }
 
 void VIDRedraw(void) { redraw = true; }
