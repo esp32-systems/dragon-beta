@@ -23,6 +23,7 @@
 //          Rows 24-31                  Memory from the data address, 16 bytes a row
 //          Row 33                      The keys
 //
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include "common_module.h"
@@ -63,6 +64,25 @@ static void _Hex(int col,int row,uint32_t value,int digits,int colour) {
 }
 
 /**
+ * @brief      Lower case, but for hex numbers : after $ or &, or ending in h, or a segment before a colon.
+ */
+static void _LowerCase(char *p) {
+    while (*p != '\0') {
+        if (!isalnum((unsigned char)*p)) {
+            const bool isHex = *p == '$' || *p == '&';
+            p++;
+            while (isHex && isxdigit((unsigned char)*p)) p++;
+            continue;
+        }
+        char *end = p,*digits = p;
+        while (isalnum((unsigned char)*end)) end++;
+        while (isxdigit((unsigned char)*digits)) digits++;
+        const bool isHex = (digits == end - 1 && *digits == 'h' && end - p > 2) || (digits == end && end - p == 4 && *end == ':');
+        for (;p < end;p++) if (!isHex) *p = tolower((unsigned char)*p);
+    }
+}
+
+/**
  * @brief      The disassembly.
  */
 static void _Code(void) {
@@ -75,6 +95,7 @@ static void _Code(void) {
         snprintf(text,sizeof(text),"%04X",a);
         _Text(0,row,text,isPC ? DBG_HIGHLIGHT : DBG_ADDRESS,isBreak ? DBG_BREAKPOINT : DBG_BACKGROUND);
         int size = CPUDisassemble(a,buffer,DBGPeek);
+        _LowerCase(buffer);
         for (int i = 0;i < size;i++) _Hex(5 + i * 2,row,DBGPeek(a + i),2,DBG_ADDRESS);
         buffer[20] = '\0';                                                          // Longer than any there is.
         _Text(16,row,buffer,isPC ? DBG_HIGHLIGHT : DBG_DATA,DBG_BACKGROUND);
