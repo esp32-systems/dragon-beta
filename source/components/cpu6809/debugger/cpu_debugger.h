@@ -12,11 +12,9 @@
 //
 //      Compiled when CPU_DEBUGGER is defined (the library and the runtime define it). The
 //      machine describes itself (DBGSetMachine()), and is run by DBGExecute(), at full speed :
-//      breakpoints are opcode $1B (CPU_BREAK_OPCODE) patched into its memory. It starts
-//      off : the function keys do nothing until it is turned on, by the Windows key, or by
-//      holding CTRL, SHIFT and ALT together. Then F6 stops the machine. Scroll Lock turns it on
-//      and stops the machine, or runs it again. The runtime's -debug
-//      option starts it on, and stopped. See documents/library/debugger.md
+//      breakpoints are opcode $1B (CPU_BREAK_OPCODE) patched into its memory. Scroll
+//      Lock stops the machine, and runs it again. The runtime's -debug option starts it
+//      stopped. See documents/library/debugger.md
 //
 //      The screen is drawn in the middle of the display's frame buffer, over what is there,
 //      which is put back when it goes. While it shows, the application should not draw
@@ -33,7 +31,7 @@ typedef struct _DebuggerMachine {
     const char *name[2];                                                            // and what they are called.
     uint8_t *(*pointer)(int cpu,uint16_t address);                                  // Where a byte is, as a CPU sees it now,
     uint8_t *(*physical)(uint32_t address);                                         // or by its physical address. NULL : nowhere.
-    void (*describe)(int line,char *buffer,int size);                               // Two lines about it (its memory map).
+    void (*describe)(int line,char *buffer,int size);                               // Two lines about it : a name, a tab, its value, a tab
     int (*run)(int cycles);                                                         // Run it : stops at a CPU's breakHit.
     void (*reset)(void);
     void (*idle)(void);                                                             // Called while it is stopped. Can be NULL
@@ -41,6 +39,6 @@ typedef struct _DebuggerMachine {
 
 void DBGSetMachine(const DBGMACHINE *machine);                                      // What to debug
 void DBGStartStopped(void);                                                         // Start in the debugger (-debug)
-void DBGEnable(void);                                                               // Turn it on : the function keys work.
 int DBGExecute(int cycles);                                                         // Run the machine, under the debugger
+void DBGNewFrame(void);                                                             // The machine : a frame begins (CY counts from it)
 bool DBGIsShowing(void);                                                            // The debugger's screen is on the display.

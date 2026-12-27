@@ -67,6 +67,22 @@ Letters, digits and signs are where the PC has them. The Beta has no sign for a 
 
 A mouse is the Beta's mouse. The first gamepad is the number pad's 4, 6, 8, 2 and the space bar, and the second is A, D, W, S and Q.
 
+## The debugger
+
+| | |
+| --- | --- |
+| Scroll Lock | Stop, and run again |
+| F5, Escape | Run |
+| F7, F8 | One instruction, or over a call |
+| F9 | A breakpoint at the top line, or none |
+| F2 | Back to where it is |
+| F3 | The memory as the processor sees it, or all of it |
+| F10 | The other processor |
+| F1 | Restart |
+| 0-9, A-F | The code's address. With Shift, the memory's |
+| Up, Down | The memory, a screenful back or on |
+| Tab, held | The picture |
+
 ## Disks
 
 | | |
@@ -104,3 +120,11 @@ It chooses the memory, disks, speeds and volume. The memory changes at the next 
 
 - **RESET** keeps what is in memory, but OS-9 starts again.
 - **CPUs** : "Turbo" gives both processors all the time there is. The picture, the clock and the disks stay as they were.
+
+## Controlling it from the PC
+
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
+
+```
+control.py shot   save the display, as shot.png
+```

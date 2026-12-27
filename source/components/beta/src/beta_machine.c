@@ -135,7 +135,7 @@ static uint8_t *_Physical(uint32_t address) {
 }
 static void _Describe(int line,char *buffer,int size) {
     const int task = (line == 0) ? beta.task : 0;
-    int n = snprintf(buffer,size,"%s %2d%s",line ? "DMA  task" : "Main task",task,beta.isMapped ? " " : "*");
+    int n = snprintf(buffer,size,"%s \t%2d%s",line ? "DMA  task" : "Main task",task,beta.isMapped ? " " : "*");
     for (int page = 0;page < 16 && n < size;page++) n += snprintf(buffer + n,size - n," %02X",beta.page[task][page]);
 }
 static DBGMACHINE debugged = {
@@ -284,6 +284,9 @@ static void KEEPINRAM(_RunFor)(int cycles) {
 int BTAFrameTime(void) { return (int)((int64_t)frameCycles * 1000000 / BETA_CLOCK); }
 
 void KEEPINRAM(BTARunFrame)(bool draw) {
+    #ifdef CPU_DEBUGGER
+    DBGNewFrame();
+    #endif
     static uint32_t frames = 0;
     const uint8_t *r = beta.crtc;
     const int64_t before = pieceStart;

@@ -103,6 +103,15 @@ static void _Code(void) {
     }
 }
 
+static uint64_t frameStart[2] = { 0,0 };                                            // Their cycle counts when this frame began
+
+/**
+ * @brief      The machine calls this when each frame begins.
+ */
+void DBGNewFrame(void) {
+    for (int n = 0;n < 2 && dbg.machine != NULL;n++) if (dbg.machine->cpu[n] != NULL) frameStart[n] = dbg.machine->cpu[n]->totalCycles;
+}
+
 /**
  * @brief      A CPU's registers.
  *
@@ -113,8 +122,7 @@ static void _Registers(int n,int col) {
     const CPU6809STATE *cpu = dbg.machine->cpu[n];
     struct { const char *name;uint32_t value;int digits; } regs[] = {
         { "A",cpu->a,2 },{ "B",cpu->b,2 },{ "DP",cpu->dp,2 },{ "CC",cpu->cc,2 },
-        { "X",cpu->x,4 },{ "Y",cpu->y,4 },{ "U",cpu->u,4 },{ "S",cpu->s,4 },{ "PC",cpu->pc,4 },
-        { "CY",(uint32_t)cpu->totalCycles,8 }
+        { "X",cpu->x,4 },{ "Y",cpu->y,4 },{ "U",cpu->u,4 },{ "S",cpu->s,4 },{ "PC",cpu->pc,4 }
     };
     _Text(col,0,dbg.machine->name[n],(n == dbg.cpu) ? DBG_HIGHLIGHT : DBG_ADDRESS,DBG_BACKGROUND);
     int count = sizeof(regs)/sizeof(regs[0]);
@@ -122,6 +130,12 @@ static void _Registers(int n,int col) {
         _Text(col,2 + i,regs[i].name,DBG_ADDRESS,DBG_BACKGROUND);
         _Hex(col + 3,2 + i,regs[i].value,regs[i].digits,DBG_DATA);
     }
+    char buffer[12];                                                                // Since the frame began (a reset can put the
+    const uint64_t now = cpu->totalCycles;
+    snprintf(buffer,sizeof(buffer),"%u",(unsigned)(now < frameStart[n] ? now : now - frameStart[n]));
+    _Text(col,2 + count,"CY",DBG_ADDRESS,DBG_BACKGROUND);                           // count back)
+    _Text(col + 3,2 + count,buffer,DBG_DATA,DBG_BACKGROUND);
+    count++;
     char flags[9] = "EFHINZVC";                                                     // The flags that are set.
     for (int i = 0;i < 8;i++) if ((cpu->cc & (0x80 >> i)) == 0) flags[i] = '-';
     _Text(col,3 + count,flags,DBG_DATA,DBG_BACKGROUND);
@@ -152,10 +166,25 @@ static void _Memory(int top) {
 }
 
 /**
+ * @brief      A line about the machine : names and values in turn, with a tab before each change. The spaces between them, that
+ *             put them in columns, are in it.
+ */
+static void _Described(int row,char *text) {
+    int col = 0,colour = DBG_ADDRESS;
+    while (text != NULL) {
+        char *tab = strchr(text,'\t');
+        if (tab != NULL) *tab++ = '\0';
+        _Text(col,row,text,colour,DBG_BACKGROUND);
+        col += strlen(text);text = tab;
+        colour = (colour == DBG_ADDRESS) ? DBG_DATA : DBG_ADDRESS;
+    }
+}
+
+/**
  * @brief      Fill the grid with the debugger screen.
  */
 void DBGDrawScreen(void) {
-    char buffer[80];
+    char buffer[96];
     for (int row = 0;row < GRID_HEIGHT;row++) {
         for (int col = 0;col < GRID_WIDTH;col++) {
             dbgGrid[row][col].character = ' ';
@@ -165,14 +194,13 @@ void DBGDrawScreen(void) {
     _Code();
     _Registers(0,40);
     if (dbg.machine->cpu[1] != NULL) _Registers(1,57);
-    if (dbg.breakpoint != NULL) snprintf(buffer,sizeof(buffer),"Breakpoint %04X",dbg.breakpointAddress);
-    else snprintf(buffer,sizeof(buffer),"No breakpoint");
-    _Text(40,18,buffer,DBG_ADDRESS,DBG_BACKGROUND);
+    _Text(40,18,"Breakpoint",DBG_ADDRESS,DBG_BACKGROUND);
+    if (dbg.breakpoint != NULL) _Hex(51,18,dbg.breakpointAddress,4,DBG_DATA); else _Text(51,18,"none",DBG_DATA,DBG_BACKGROUND);
     for (int line = 0;line < 2;line++) {
         (*dbg.machine->describe)(line,buffer,sizeof(buffer));
-        _Text(0,21 + line,buffer,DBG_ADDRESS,DBG_BACKGROUND);
+        _Described(21 + line,buffer);
     }
     _Memory(24);
-    _Text(0,33,(dbg.machine->cpu[1] == NULL) ? "F1 reset 2 PC 4 all RAM 5 run 6 stop 7 step 8 over 9 break" :
-                "F1 reset 2 PC 3 CPU 4 physical 5 run 6 stop 7 step 8 over 9 break",DBG_ADDRESS,DBG_BACKGROUND);
+    _Text(0,33,(dbg.machine->cpu[1] == NULL) ? "F1 reset 2 PC 3 all RAM 5 run 7 step 8 over 9 break" :
+                "F1 reset 2 PC 3 physical 5 run 7 step 8 over 9 break 10 CPU",DBG_ADDRESS,DBG_BACKGROUND);
 }

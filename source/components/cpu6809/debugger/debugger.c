@@ -12,7 +12,7 @@
 //
 //      From the c65-emulator's, which is modelled on the Neo6502 emulator's. Running, the
 //      machine runs at full speed : the breakpoint and the step over address have $1B written
-//      over them (the bytes are put back when it stops), on which a CPU stops. F6 is checked
+//      over them (the bytes are put back when it stops), on which a CPU stops. Scroll Lock is checked
 //      between calls of DBGExecute().
 //
 //      A breakpoint is kept as the byte of memory it is on, found through the map of the CPU
@@ -33,7 +33,7 @@
 DEBUGGERSTATE dbg = { .running = true };
 
 static bool startStopped = false,started = false;
-static bool enabled = false;                                                        // The function keys work.
+static bool runOnRelease = false;
 static bool stepRequest = false,resetRequest = false,runRequest = false;
 static uint32_t lastKeyCheck,lastDraw;
 
@@ -49,18 +49,6 @@ void DBGSetMachine(const DBGMACHINE *machine) {
  */
 void DBGStartStopped(void) {
     startStopped = true;
-    enabled = true;
-}
-
-/**
- * @brief      Turn the debugger on : F6 stops the program, and the other keys work.
- */
-void DBGEnable(void) {
-    if (!enabled) {
-        LOG("Debugger on : F6 stops the program.");
-        SNDBeep(220,150);                                                           // A short beep to say so.
-    }
-    enabled = true;
 }
 
 /**
@@ -225,16 +213,20 @@ static bool _StoppedKeys(const bool *keys) {
         changed = true;
     }
     if (PRESSED(KEY_F2)) { dbg.codeAddress = _CPU()->pc;changed = true; }           // F2 : back to the PC
-    if (PRESSED(KEY_F3) && dbg.machine->cpu[1] != NULL) {                                                          // F3 : the other CPU
+    if (PRESSED(KEY_F10) && dbg.machine->cpu[1] != NULL) {                          // F10 : the other CPU
         dbg.cpu ^= 1;
         dbg.codeAddress = _CPU()->pc;changed = true;
     }
-    if (PRESSED(KEY_F4)) {                                                          // F4 : the data address is physical, or
+    if (PRESSED(KEY_F3)) {                                                          // F3 : the data address is physical, or
         dbg.physical = !dbg.physical;                                               // what the CPU sees.
         if (!dbg.physical) dbg.dataAddress &= 0xFFFF;
         changed = true;
     }
-    if (PRESSED(KEY_F5)) runRequest = true;                                         // F5 : run
+    if (PRESSED(KEY_F1)) resetRequest = true;                                       // F1 : reset
+    if (PRESSED(KEY_F5) || PRESSED(KEY_ESC) || PRESSED(KEY_SCROLLLOCK)) runOnRelease = true;// F5, Escape, Scroll Lock : run,
+    if (runOnRelease && !keys[KEY_F5] && !keys[KEY_ESC] && !keys[KEY_SCROLLLOCK]) {
+        runOnRelease = false;runRequest = true;                                     // once the key is up, so the program
+    }                                                                               // doesn't see it.
     if (PRESSED(KEY_F7)) stepRequest = true;                                        // F7 : step
     if (PRESSED(KEY_F8)) {                                                          // F8 : step over a call
         dbg.stepBreakpoint = _StepOverAddress();
@@ -266,19 +258,8 @@ static void _Keys(void) {
     lastKeyCheck = now;
     bool keys[256],changed = false;                                                 // The keys down, by USB code.
     for (int i = 0;i < 256;i++) keys[i] = KBDIsUSBKeyDown(i);
-    if (PRESSED(KEY_SCROLLLOCK)) {                                                  // Scroll Lock : stop, or run
-        enabled = true;
-        if (dbg.running) _Stop(); else runRequest = true;
-    } else if (!enabled) {                                                          // Off : only the Windows key, or
-        if (keys[KEY_LEFTMETA] || keys[KEY_RIGHTMETA] ||                            // CTRL SHIFT ALT, which turn it on.
-            ((keys[KEY_LEFTCTRL] || keys[KEY_RIGHTCTRL]) &&
-             (keys[KEY_LEFTSHIFT] || keys[KEY_RIGHTSHIFT]) &&
-             (keys[KEY_LEFTALT] || keys[KEY_RIGHTALT]))) DBGEnable();
-    } else {
-        if (PRESSED(KEY_F1)) resetRequest = true;                                   // F1 : reset
-        if (!dbg.running) changed = _StoppedKeys(keys);
-        else if (PRESSED(KEY_F6)) _Stop();                                          // F6 : stop
-    }
+    if (!dbg.running) changed = _StoppedKeys(keys);
+    else if (PRESSED(KEY_SCROLLLOCK)) _Stop();                                      // Scroll Lock : stop
     for (int i = 0;i < 256;i++) wasDown[i] = keys[i];
     if (changed) _Redraw();
 }

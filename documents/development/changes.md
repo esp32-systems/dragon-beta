@@ -1,5 +1,11 @@
 # Changes, newest first
 
+## Not released yet
+
+- **`control.py` is the same in every one of these emulators.** What is only for this one is in `machine.py`, beside it. All the commands are in `documents/control.md`. Some have changed : joysticks are numbered from 1, `run` takes its frames in decimal. It can `try` a file from the PC, and `shot` takes PNG or PPM.
+- **The debugger's keys are the same in every one of these emulators.** Up and Down move its memory, Escape runs it, F3 shows all of the memory (it was F4), and F10 is the other processor (it was F3). F6 and the Windows key do nothing now : Scroll Lock stops it. They are all in `documents/usage.md`.
+- **The debugger's cycles are those since the frame began**, in decimal.
+
 ## 26th December 2026 : version 1.3
 
 - **The serial port works** : OS-9's `/t1`, on the board's UEXT connector, or a TCP port on a PC (`-uart`). `tsmon /t1&` lets a second person log in.
