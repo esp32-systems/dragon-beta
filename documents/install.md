@@ -28,7 +28,7 @@ If you build it yourself, the file is `source/beta/build/board/p4/firmware.facto
 
 ### Adding the ROMs
 
-Put the board's SD card in your PC. Create a folder on it called `roms`, and inside that a folder called `dragonbeta`. Copy `beta_boot.rom` and `beta_char.rom` into the `dragonbeta` folder, then put the card back in the board and restart it.
+Put the board's SD card in your PC. Create a folder on it called `dragon-beta`, and inside that a folder called `system`. Copy `beta_boot.rom` and `beta_char.rom` into the `system` folder, then put the card back in the board and restart it.
 
 If one is missing, the screen says so, and the emulator starts when both are there.
 
@@ -49,7 +49,7 @@ sudo usermod -aG dialout $USER
 There is nothing to install: the emulator runs from its own folder.
 
 1. Unpack the Windows download into a folder, such as `C:\beta`. Keep `beta.exe` and `SDL3.dll` together.
-2. In that folder, create a folder called `roms`, and inside that a folder called `dragonbeta`.
+2. In that folder, create a folder called `roms`, and inside that a folder called `dragon-beta`.
 3. Copy `beta_boot.rom` and `beta_char.rom` into it.
 4. Double-click `beta.exe`. After about five seconds the Beta says "OS-9 is loading - please wait ....", in red. It goes on saying so until there is a disk.
 

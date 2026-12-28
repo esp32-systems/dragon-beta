@@ -2,7 +2,7 @@
 
 ## Not released yet
 
-- **Its directories on the SD card have the same name as the project** : `/dragonbeta` is now `/dragon-beta`, and `/roms/dragonbeta` is `/roms/dragon-beta`. Rename yours, or it won't find your files.
+- **On the SD card, everything is in `/dragon-beta`** : the ROMs in `/dragon-beta/system`, which were in `/roms`. It was `/dragonbeta` for the rest. Move yours, or it won't find them.
 
 ## 28th December 2026 : version 1.4
 
