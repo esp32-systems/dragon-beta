@@ -1,6 +1,6 @@
 # Changes, newest first
 
-## Not released yet
+## 28th December 2026 : version 1.5
 
 - **On the SD card, everything is in `/dragon-beta`** : the ROMs in `/dragon-beta/system`, which were in `/roms`. It was `/dragonbeta` for the rest. Move yours, or it won't find them.
 
