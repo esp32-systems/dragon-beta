@@ -2,7 +2,7 @@
 
 They aren't included, as they are copyright.
 
-**Put both in `/roms/dragonbeta` on the SD card.** On a PC that is `roms/dragonbeta`, in the directory that the program is in, or `build/roms/dragonbeta` if you built it yourself.
+**Put both in `/roms/dragon-beta` on the SD card.** On a PC that is `roms/dragon-beta`, in the directory that the program is in, or `build/roms/dragon-beta` if you built it yourself.
 
 | File | Size | | SHA-256 of the one that was tried |
 | --- | --- | --- | --- |

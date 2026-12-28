@@ -19,7 +19,7 @@ from control import *
 
 NAME = "the Beta"
 GREETING = "BETACONTROL"
-ROMS = "dragonbeta"
+ROMS = "dragon-beta"
 HAS = "turbo sound network profile load type joy mouse"
 FRAME_RATE = 1750000 / (312 * 112)   # 50.08 frames a second
 REGISTERS = [ "A","B","X","Y","U","S","DP","CC","PC" ]

@@ -124,7 +124,7 @@ int MAINPROGRAM(void) {
     SNDInitialise();
     NETInitialise();
     if (!BTAInitialise()) { LOG("Not enough memory");return 1; }
-    if (!ROMLoad("dragonbeta",roms,CTLUpdate)) return 1;
+    if (!ROMLoad("dragon-beta",roms,CTLUpdate)) return 1;
     BTASetROMs(roms);
     const bool hasSound = AUDInitialise(SNDGetSampleFrequency());
     INPInitialise();

@@ -1,5 +1,9 @@
 # Changes, newest first
 
+## Not released yet
+
+- **Its directories on the SD card have the same name as the project** : `/dragonbeta` is now `/dragon-beta`, and `/roms/dragonbeta` is `/roms/dragon-beta`. Rename yours, or it won't find your files.
+
 ## 28th December 2026 : version 1.4
 
 - **Shift-Pause goes to the launcher's menu**, and so does Ctrl-Alt-AltGr with Shift, on a board that has the launcher.

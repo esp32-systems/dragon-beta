@@ -28,8 +28,8 @@
 #define DIRECTORY       "/"
 #define FILE_NAME       "/dragonbeta.cfg"
 #else
-#define DIRECTORY       "/dragonbeta"
-#define FILE_NAME       "/dragonbeta/dragonbeta.cfg"                                        // The rest of the card is for other things.
+#define DIRECTORY       "/dragon-beta"
+#define FILE_NAME       "/dragon-beta/dragonbeta.cfg"                                        // The rest of the card is for other things.
 #endif
 #define FILE_SIZE       (2048)                                                      // The most that is read
 #define USUAL_VOLUME    (70)

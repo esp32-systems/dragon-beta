@@ -34,8 +34,8 @@
 #define PRINT_IN        "/"
 #define PRINT_FILE      "/printer.txt"
 #else
-#define PRINT_IN        "/dragonbeta"
-#define PRINT_FILE      "/dragonbeta/printer.txt"
+#define PRINT_IN        "/dragon-beta"
+#define PRINT_FILE      "/dragon-beta/printer.txt"
 #endif
 #define PRINT_BUFFER    (256)
 
