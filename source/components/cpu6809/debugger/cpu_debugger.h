@@ -42,3 +42,4 @@ void DBGStartStopped(void);                                                     
 int DBGExecute(int cycles);                                                         // Run the machine, under the debugger
 void DBGNewFrame(void);                                                             // The machine : a frame begins (CY counts from it)
 bool DBGIsShowing(void);                                                            // The debugger's screen is on the display.
+void DBGKeyPressed(uint8_t code);                                                   // For every key, as it goes down, that isn't the menu's

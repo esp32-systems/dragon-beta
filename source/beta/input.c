@@ -19,6 +19,9 @@
 #include "usb_keycodes.h"
 #include "input.h"
 #include "menu.h"
+#ifdef CPU_DEBUGGER
+#include "cpu_debugger.h"
+#endif
 
 #define CTRL            (0x11)                                                      // Either
 #define READY_FRAMES    (250)                                                       // With the disk quiet for this long, it is ready for keys.
@@ -30,6 +33,9 @@ static int waitFrames = 0;
 
 static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {               // (This is in the keyboard's task.)
     if (!isDown || MENKey(code)) return;
+    #ifdef CPU_DEBUGGER
+    DBGKeyPressed(code);
+    #endif
     if (code == KEY_ESC && (modifiers & CTRL)) resetWanted = true;
     if (code == KEY_F12 && (modifiers & CTRL)) turboWanted = true;
 }

@@ -193,9 +193,10 @@ static uint8_t *_StepOverAddress(void) {
 static const uint8_t hexKeys[16] = {
     KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_A,KEY_B,KEY_C,KEY_D,KEY_E,KEY_F
 };
-static bool wasDown[256];
+static volatile bool pressed[256];                                                  // Since they were last looked at : DBGKeyPressed()
+static bool hit[256];                                                               // Those that were, at this look
 
-#define PRESSED(k)  (keys[k] && !wasDown[k])
+#define PRESSED(k)  (hit[k])
 
 /**
  * @brief      The keys that work while it is stopped.
@@ -249,6 +250,24 @@ static bool _StoppedKeys(const bool *keys) {
 }
 
 /**
+ * @brief      A key has been pressed. (This is in the keyboard's task.) It is kept until the debugger looks, so one that is
+ *             let go again before that isn't missed.
+ *
+ * @param[in]  code  Its USB code
+ */
+void DBGKeyPressed(uint8_t code) { pressed[code] = true; }
+
+/**
+ * @brief      Take the keys pressed since last time, into hit[].
+ */
+static void _TakeKeys(void) {
+    for (int i = 0;i < 256;i++) {
+        hit[i] = pressed[i];
+        if (hit[i]) pressed[i] = false;
+    }
+}
+
+/**
  * @brief      Check the keys (at most once a millisecond), acting on those that have gone
  *             down : the keyboard state, as USB key codes, on the board and in the runtime.
  */
@@ -258,9 +277,9 @@ static void _Keys(void) {
     lastKeyCheck = now;
     bool keys[256],changed = false;                                                 // The keys down, by USB code.
     for (int i = 0;i < 256;i++) keys[i] = KBDIsUSBKeyDown(i);
+    _TakeKeys();
     if (!dbg.running) changed = _StoppedKeys(keys);
     else if (PRESSED(KEY_SCROLLLOCK)) _Stop();                                      // Scroll Lock : stop
-    for (int i = 0;i < 256;i++) wasDown[i] = keys[i];
     if (changed) _Redraw();
 }
 
