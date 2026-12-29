@@ -28,7 +28,7 @@ If you build it yourself, the file is `source/beta/build/board/p4/firmware.facto
 
 ### Adding the ROMs
 
-Put the board's SD card in your PC. Create a folder on it called `dragon-beta`, and inside that a folder called `system`. Copy `beta_boot.rom` and `beta_char.rom` into the `system` folder, then put the card back in the board and restart it.
+Put the board's SD card in your PC. Create a folder on it called `systems`, inside that one called `roms`, and inside that one called `dragon-beta`. Copy `beta_boot.rom` and `beta_char.rom` into the `dragon-beta` folder, then put the card back in the board and restart it.
 
 If one is missing, the screen says so, and the emulator starts when both are there.
 

@@ -7,7 +7,7 @@ For whoever picks this up. Read it first, then `plans.md`.
 **It works** : OS-9 starts and can be used, on the PC and at full speed on the board. `../todo.md` has what is left.
 
 - `../validation.md` has what was tried. Nobody has listened to the sound.
-- The ROMs are in `build/roms/dragonbeta` : `../roms.md`. The disks are in `/aux/systems/waiting/dragon-beta`, which also has the notes, the JavaScript emulator, and the sources that this was made from.
+- The ROMs are in `build/roms/dragonbeta` : `../roms.md`. The disks are in `disks` (git ignores it). The old directory in `waiting`, deleted on 27th December 2026 as the owner said, had the notes, the JavaScript emulator, and the sources that this was made from.
 - OS-9 needs a minute to start. `-speed 0`, and `-type`, which waits for it, make a test quick.
 - In the ROM, the DMA CPU only moves the disks' bytes. Elite runs its own program on it.
 
