@@ -65,8 +65,8 @@ if (NOT EXISTS ${SHARED_DIR}/common)
 endif()
 
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage roms network cpu6809 pia6821 wd1793 beta control)
-    if (EXISTS ${LIBDIR}/${part})
+foreach(part common display usb keyboard hid sound storage roms network 6809 pia6821 wd1793 beta control)
+    if (EXISTS ${LIBDIR}/${part}/src)
         include_directories(${LIBDIR}/${part}/include)
     elseif (EXISTS ${SHARED_DIR}/${part})
         include_directories(${SHARED_DIR}/${part}/include)
@@ -122,11 +122,11 @@ file(GLOB_RECURSE SHARED_LIB
     "${SHARED_DIR}/keyboard/src/*.c"
     "${SHARED_DIR}/hid/src/*.c"
     "${SHARED_DIR}/roms/src/*.c"
-    "${LIBDIR}/wd1793/src/*.c"
+    "${PARTS_DIR}/wd1793/src/*.c"
     "${LIBDIR}/beta/src/*.c"
     "${LIBDIR}/control/src/*.c"
-    "${LIBDIR}/cpu6809/src/*.c"
-    "${LIBDIR}/pia6821/src/*.c"
+    "${PARTS_DIR}/6809/src/*.c"
+    "${PARTS_DIR}/pia6821/src/*.c"
     "${SHARED_DIR}/network/src/network.c")
 if (CPU_DEBUGGER)
     file(GLOB debugger_sources "${LIBDIR}/cpu6809/debugger/*.c")

@@ -400,7 +400,7 @@ static inline int64_t _Time(int64_t cycles) { return cycles * 4 / 7; }          
 
 void DSKReset(void) {
     DSKSave();
-    beta.fdc.is2797 = true;
+    beta.fdc.is2797 = beta.fdc.isFM = true;
     FDCReset(&beta.fdc);
 }
 
