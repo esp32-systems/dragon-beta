@@ -34,8 +34,8 @@
 #define PRINT_IN        "/"
 #define PRINT_FILE      "/printer.txt"
 #else
-#define PRINT_IN        "/dragon-beta"
-#define PRINT_FILE      "/dragon-beta/printer.txt"
+#define PRINT_IN        "/software/dragon-beta"
+#define PRINT_FILE      "/software/dragon-beta/printer.txt"
 #endif
 #define PRINT_BUFFER    (256)
 
@@ -72,7 +72,7 @@ static void _PrinterOutput(PIA6821STATE *pia,int side,uint8_t pins) { if (side =
 
 static void _Print(void) {
     if (printCount == 0) return;
-    if (STGIsAvailable()) FSCreateDirectory(PRINT_IN);                              // A new card hasn't got it.
+    if (STGIsAvailable()) FSCreateDirectory("/software"),FSCreateDirectory(PRINT_IN); // A new card hasn't got it.
     const int32_t h = STGIsAvailable() ? FSOpenMode(PRINT_FILE,FSMODE_WRITE | FSMODE_APPEND) : -1;
     if (h >= 0) { FSWrite(h,printed,printCount);FSClose(h); } else LOG("Can't write to %s",PRINT_FILE);
     printCount = 0;

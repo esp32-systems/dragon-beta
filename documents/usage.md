@@ -103,7 +103,7 @@ What is written to a disk is saved soon after the last of it.
 
 ## The printer
 
-What goes to OS-9's `/p` is added to `printer.txt`, which on the board is in `/dragon-beta` on the SD card. `list greeting >/p` is one way.
+What goes to OS-9's `/p` is added to `printer.txt`, which on the board is in `/software/dragon-beta` on the SD card. `list greeting >/p` is one way.
 
 ## The serial port
 
@@ -116,7 +116,7 @@ OS-9 has it as `/t1`, at 9600 baud, 8 bits and no parity.
 
 ## The menu
 
-It chooses the memory, disks, speeds and volume. The memory changes at the next restart. What you choose is kept in `dragonbeta.cfg`, which on the board is in `/dragon-beta` on the SD card.
+It chooses the memory, disks, speeds and volume. The memory changes at the next restart. What you choose is kept in `dragonbeta.cfg`, which on the board is in `/software/dragon-beta` on the SD card.
 
 - **RESET** keeps what is in memory, but OS-9 starts again.
 - **CPUs** : "Turbo" gives both processors all the time there is. The picture, the clock and the disks stay as they were.

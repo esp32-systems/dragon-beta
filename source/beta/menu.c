@@ -91,7 +91,7 @@ static bool drawBox = true;                                                     
  */
 static void _StartAtHome(void) {
     FSOBJECTINFO info;
-    if (strcmp(directory,"/") == 0 && FSStatus("/dragon-beta",&info) >= 0 && info.isDirectory) strcpy(directory,"/dragon-beta");
+    if (strcmp(directory,"/") == 0 && FSStatus("/software/dragon-beta",&info) >= 0 && info.isDirectory) strcpy(directory,"/software/dragon-beta");
 }
 
 static void _Open(void);
